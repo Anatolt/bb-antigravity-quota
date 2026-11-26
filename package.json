@@ -1,20 +1,39 @@
 {
-  "name": "bb-antigravity-usage",
+  "name": "bb-antigravity-quota",
   "version": "0.2.0",
+  "description": "Shows local Antigravity 5-hour and weekly quotas in BB.",
+  "keywords": [
+    "bb-plugin",
+    "antigravity",
+    "quota",
+    "token-usage",
+    "usage-limits"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Anatolt/bb-antigravity-quota.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Anatolt/bb-antigravity-quota/issues"
+  },
+  "homepage": "https://github.com/Anatolt/bb-antigravity-quota#readme",
   "type": "module",
   "engines": {
     "bb": ">=0.43",
     "bbPluginSdk": ">=0.4.87"
   },
   "bb": {
-    "name": "Antigravity Usage",
-    "description": "Shows local Antigravity quota usage in BB's Provider Usage panel.",
+    "name": "Antigravity Quota",
+    "description": "Shows local Antigravity 5-hour and weekly quotas in BB.",
     "branding": {
       "icon": "ChartColumn"
     },
     "server": "./server.ts",
     "host": "./host.ts",
     "skills": []
+  },
+  "bbMarketplace": {
+    "category": "token-usage-and-limits"
   },
   "dependencies": {
     "zod": "^4.3.6"

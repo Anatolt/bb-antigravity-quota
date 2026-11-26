@@ -1,6 +1,8 @@
-# Antigravity Usage for BB
+# Antigravity Quota for BB
 
 Adds Antigravity and Gemini quota windows (weekly and 5-hour smoothing limits) to BB's Provider Usage panel.
+
+This is an independent continuation of [defacid/bb-antigravity-usage](https://github.com/defacid/bb-antigravity-usage), based on its open [PR #2](https://github.com/defacid/bb-antigravity-usage/pull/2). The original MIT license and defacid copyright are retained.
 
 ![Provider Usage in BB](assets/provider-usage.png)
 
@@ -33,5 +35,5 @@ The plugin reads the local login token only to make the quota request. It does n
 ## Install
 
 ```sh
-bb plugin install git:https://github.com/defacid/bb-antigravity-usage.git
+bb plugin install git:https://github.com/Anatolt/bb-antigravity-quota.git
 ```
