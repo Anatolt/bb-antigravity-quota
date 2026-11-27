@@ -4,8 +4,6 @@ Adds Antigravity and Gemini quota windows (weekly and 5-hour smoothing limits) t
 
 This is an independent continuation of [defacid/bb-antigravity-usage](https://github.com/defacid/bb-antigravity-usage), based on its open [PR #2](https://github.com/defacid/bb-antigravity-usage/pull/2). The original MIT license and defacid copyright are retained.
 
-![Provider Usage in BB](assets/provider-usage.png)
-
 ## Requirements
 
 - BB 0.43 or newer.
