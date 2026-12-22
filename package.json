@@ -1,6 +1,6 @@
 {
   "name": "bb-antigravity-quota",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Shows local Antigravity 5-hour and weekly quotas in BB.",
   "keywords": [
     "bb-plugin",
@@ -18,6 +18,10 @@
   },
   "homepage": "https://github.com/Anatolt/bb-antigravity-quota#readme",
   "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --test antigravity-usage.test.ts",
+    "typecheck": "tsc -p ."
+  },
   "engines": {
     "bb": ">=0.43",
     "bbPluginSdk": ">=0.4.87"

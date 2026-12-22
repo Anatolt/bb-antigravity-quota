@@ -16,8 +16,9 @@ This is an independent continuation of [defacid/bb-antigravity-usage](https://gi
 ## Features
 
 - **Live Quota Windows**: Displays both Gemini models (weekly limit and 5-hour window) and 3rd-party models (Claude & GPT weekly and 5-hour limits).
+- **`agy usage` first**: Reads `agy usage --json` (agy 1.5.22+), which reports both limits for every model group. The Cloud Code quota summary can omit the Gemini group.
 - **Local Hub Integration**: Connects to the active local Language Server daemon hub (`~/.gemini/antigravity/daemon/hub_*.json`) when available, providing instant zero-latency quota updates matching the desktop app.
-- **Fallback to Cloud Code API**: If the desktop client is closed, falls back to `daily-cloudcode-pa.googleapis.com` where active quotas are served.
+- **Fallback to Cloud Code API**: If `agy usage` and the desktop client are unavailable, falls back to `daily-cloudcode-pa.googleapis.com`. Without Gemini summary buckets it shows the per-model Gemini quota as a single `Gemini` window.
 - **Quiet macOS polling**: Prefers the Hub before credentials, ignores an expired legacy token file when Keychain has the current login, and caches Keychain reads until the access token is near expiry. Current macOS builds are not refreshed with `agy models`, because that command no longer updates the legacy token file and can cause repeated Keychain prompts.
 - **CLI Command**: Inspect quotas directly from the terminal:
   ```sh

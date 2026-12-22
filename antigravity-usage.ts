@@ -208,8 +208,16 @@ export function normalizeAntigravityUsage(
     }
   }
 
-  // 1. Check detailed buckets for Gemini models
-  if (detailed?.buckets && detailed.buckets.length > 0) {
+  const summaryHasGemini = (summary?.groups ?? []).some(
+    (group) =>
+      (group.buckets?.length ?? 0) > 0 &&
+      (/gemini/iu.test(group.displayName ?? "") ||
+        (group.buckets ?? []).some((bucket) => bucket.bucketId?.includes("gemini"))),
+  );
+
+  // 1. Without Gemini summary buckets, show the per-model Gemini quota. It is
+  // the tightest of the 5-hour and weekly limits, so it names neither window.
+  if (!summaryHasGemini && detailed?.buckets && detailed.buckets.length > 0) {
     const geminiBucket =
       detailed.buckets.find((b) => b.modelId === "gemini-3.8-flash-tiered") ||
       detailed.buckets.find((b) => b.modelId?.startsWith("gemini-3")) ||
@@ -218,9 +226,9 @@ export function normalizeAntigravityUsage(
     if (geminiBucket) {
       const remaining = Number.isFinite(geminiBucket.remainingFraction) ? geminiBucket.remainingFraction! : 1;
       setWindow({
-        id: "gemini-5h",
-        kind: "five-hour",
-        label: "Gemini (5-hour window)",
+        id: "gemini-model",
+        kind: "custom",
+        label: "Gemini",
         model: "Gemini",
         usedPercent: Math.max(0, Math.min(100, Math.round((1 - remaining) * 100))),
         resetsAt: typeof geminiBucket.resetTime === "string" ? geminiBucket.resetTime : null,
@@ -474,6 +482,62 @@ async function resolveAgyBinary(preferredCli?: string): Promise<string | null> {
   return null;
 }
 
+interface AgyUsageBucket {
+  id?: unknown;
+  name?: unknown;
+  window?: unknown;
+  disabled?: unknown;
+  remaining_fraction?: unknown;
+  reset_time?: unknown;
+}
+
+/** Converts `agy usage --json` output to the Cloud Code quota summary shape. */
+export function parseAgyUsageOutput(stdout: string): QuotaSummary | null {
+  let parsed: any;
+  try {
+    parsed = JSON.parse(stdout);
+  } catch {
+    return null;
+  }
+  if (parsed?.status !== "SUCCESS" || parsed?.command?.name !== "usage") return null;
+  const rawGroups: unknown = parsed.command.data?.groups;
+  if (!Array.isArray(rawGroups)) return null;
+  const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
+  const groups: QuotaGroup[] = rawGroups.map((group: { name?: unknown; buckets?: unknown }) => ({
+    displayName: text(group?.name),
+    buckets: (Array.isArray(group?.buckets) ? (group.buckets as AgyUsageBucket[]) : [])
+      .filter((bucket) => bucket?.disabled !== true && typeof bucket?.remaining_fraction === "number")
+      .map((bucket) => ({
+        bucketId: text(bucket.id),
+        displayName: text(bucket.name),
+        window: text(bucket.window),
+        remainingFraction: bucket.remaining_fraction as number,
+        resetTime: text(bucket.reset_time),
+      })),
+  }));
+  return groups.some((group) => (group.buckets?.length ?? 0) > 0) ? { groups } : null;
+}
+
+/** Reads the quota summary that `agy usage --json` (agy 1.5.22+) prints. */
+async function readSummaryFromAgyCli(preferredCli?: string): Promise<QuotaSummary | null> {
+  const bin = await resolveAgyBinary(preferredCli);
+  if (!bin) return null;
+  const { execFile } = await import("node:child_process");
+  const { promisify } = await import("node:util");
+  try {
+    const { stdout } = await promisify(execFile)(bin, ["usage", "--json"], {
+      timeout: 15_000,
+      maxBuffer: 1024 * 1024,
+      encoding: "utf8",
+      windowsHide: true,
+      env: { ...process.env, NO_COLOR: "1" },
+    });
+    return parseAgyUsageOutput(stdout);
+  } catch {
+    return null;
+  }
+}
+
 async function refreshViaAgyCli(preferredCli?: string): Promise<void> {
   const bin = await resolveAgyBinary(preferredCli);
   if (!bin) return;
@@ -538,6 +602,16 @@ export async function readAntigravityUsage(options: {
       if (fromWindows) return fromWindows;
     }
     return fromFile;
+  }
+
+  // The Cloud Code summary endpoint can omit the Gemini group; `agy usage`
+  // reports every group with both its 5-hour and weekly limits.
+  if (!options.quotaUrl && !process.env.ANTIGRAVITY_QUOTA_URL) {
+    const agySummary = await readSummaryFromAgyCli(options.agyCli);
+    if (agySummary) {
+      const email = resolveAccountEmail(await readToken().catch(() => null));
+      return normalizeAntigravityUsage(agySummary, null, email);
+    }
   }
 
   let stored: StoredToken | null;
